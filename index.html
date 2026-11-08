@@ -45,25 +45,34 @@ body{background:#080510;color:#eeeaff;font-family:Inter,sans-serif;min-height:10
 .check-circle.success{color:white;background:linear-gradient(145deg,#16e4ad,#05b88f);box-shadow:0 0 0 12px #10d9a01a,0 0 45px #10d9a059}
 .check-circle.failed{color:white;background:linear-gradient(145deg,#ff647d,#ed3155)}
 .check-circle.already{color:white;background:linear-gradient(145deg,#69aaff,#2869e9)}
-h1{font-family:'Space Grotesk',sans-serif;font-size:27px;margin-bottom:12px;line-height:1.25}
-h1.success{color:var(--green)}h1.failed{color:var(--red)}h1.scanning{color:#eeeaff}h1.already{color:var(--blue)}
+h1{font-family:'Space Grotesk',sans-serif;font-size:27px;margin-bottom:12px;line-height:1.25;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
+h1.success{color:var(--green)}
+h1.failed{color:var(--red)}
+h1.scanning{color:#eeeaff}
+h1.already{color:var(--blue)}
 .sub{font-size:14px;color:#9992bb;margin-bottom:25px;line-height:1.7;overflow-wrap:anywhere}
 .purple-bar{height:9px;background:#ffffff12;border-radius:999px;overflow:hidden;margin-bottom:28px}
 .purple-fill{height:100%;width:0;background:linear-gradient(90deg,#a13cff,#625bff);border-radius:999px;transition:width .65s;box-shadow:0 0 12px #8b5cf680}
 .checks{display:flex;flex-direction:column;gap:17px;margin-bottom:30px}
-.check{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.5px}
+.check{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.5px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
 .check-left{display:flex;align-items:center;gap:12px}
 .check-left .dot{width:9px;height:9px}
-.check.wait{color:#77718e}.check.wait .dot{background:#77718e}
-.check.running{color:#c09aff}.check.running .dot{background:#a76bff;animation:pulse .7s infinite}
-.check.done{color:var(--green)}.check.done .dot{background:var(--green)}
-.check.fail{color:var(--red)}.check.fail .dot{background:var(--red)}
-.check.already{color:var(--blue)}.check.already .dot{background:var(--blue)}
+.check.wait{color:#77718e}
+.check.wait .dot{background:#77718e}
+.check.running{color:#c09aff}
+.check.running .dot{background:#a76bff;animation:pulse .7s infinite}
+.check.done{color:var(--green)}
+.check.done .dot{background:var(--green)}
+.check.fail{color:var(--red)}
+.check.fail .dot{background:var(--red)}
+.check.already{color:var(--blue)}
+.check.already .dot{background:var(--blue)}
 .continue{width:100%;padding:19px 14px;border:0;border-radius:19px;font-weight:700;font-size:16px;cursor:pointer}
 .continue:active{transform:scale(.97)}
 .continue.success{background:linear-gradient(110deg,#973cff,#4c65ff);color:white}
 .continue.failed{background:linear-gradient(110deg,#ff7187,#ec3159);color:white}
 .continue.already{background:linear-gradient(110deg,#70aaff,#2869e9);color:white}
+.sound-enable{display:none;width:100%;margin-top:12px;padding:12px;border:1px solid #8b5cf655;border-radius:13px;background:#8b5cf61a;color:#c9b3ff;font-size:12px;font-weight:600}
 .foot{position:relative;z-index:2;padding:25px 15px 30px;text-align:center;font-size:12px;color:#8d83b2}
 .hidden{display:none!important}
 @media(max-width:360px){.main-card{padding:32px 17px 26px}.user-card{padding:13px}.user-avatar{width:48px;height:48px}.user-meta .name{max-width:120px}.verified-badge{padding:8px 9px;font-size:10px}h1{font-size:23px}}
@@ -110,6 +119,7 @@ h1.success{color:var(--green)}h1.failed{color:var(--red)}h1.scanning{color:#eeea
 <div class="purple-bar"><div class="purple-fill" id="resultBar" style="width:100%"></div></div>
 <div class="checks" id="resultChecks"></div>
 <button class="continue success" id="continueBtn">Continue Securely</button>
+<button class="sound-enable" id="soundEnable">🔊 Enable verification sound</button>
 </div>
 </div>
 
@@ -128,21 +138,101 @@ const BOT_ID=qs.get('bot_id')||qs.get('id')||'';
 const URL_USERNAME=qs.get('username')||'';
 const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp||null;
+
 let completed=false;
 let audioContext=null;
+let audioUnlocked=false;
+let soundPlayed=false;
 
-if(tg){try{tg.ready();tg.expand();}catch(e){}}
+if(tg){
+try{tg.ready();tg.expand();}catch(e){}
+}
+
+/* AUDIO UNLOCK: browsers require a user gesture */
+function unlockAudio(){
+try{
+const AC=window.AudioContext||window.webkitAudioContext;
+if(!AC)return false;
+
+if(!audioContext)audioContext=new AC();
+
+if(audioContext.state==='suspended'){
+audioContext.resume();
+}
+
+audioUnlocked=true;
+return true;
+}catch(e){
+return false;
+}
+}
+
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+document.addEventListener('touchstart',unlockAudio,{passive:true});
+document.addEventListener('keydown',unlockAudio);
+
+function playTone(frequency,start,duration,volume){
+if(!audioContext)return;
+
+const oscillator=audioContext.createOscillator();
+const gain=audioContext.createGain();
+
+oscillator.type='sine';
+oscillator.frequency.setValueAtTime(frequency,audioContext.currentTime+start);
+
+gain.gain.setValueAtTime(0.001,audioContext.currentTime+start);
+gain.gain.exponentialRampToValueAtTime(volume,audioContext.currentTime+start+0.025);
+gain.gain.exponentialRampToValueAtTime(0.001,audioContext.currentTime+start+duration);
+
+oscillator.connect(gain);
+gain.connect(audioContext.destination);
+
+oscillator.start(audioContext.currentTime+start);
+oscillator.stop(audioContext.currentTime+start+duration+0.03);
+}
+
+function playSuccessSound(){
+if(soundPlayed)return;
+
+if(!audioUnlocked){
+$('soundEnable').style.display='block';
+return;
+}
+
+try{
+if(audioContext?.state==='suspended')audioContext.resume();
+
+playTone(587.33,0,0.18,0.18);
+playTone(783.99,0.19,0.2,0.18);
+playTone(987.77,0.4,0.35,0.2);
+
+soundPlayed=true;
+}catch(e){
+$('soundEnable').style.display='block';
+}
+}
+
+$('soundEnable').addEventListener('click',function(){
+unlockAudio();
+playSuccessSound();
+if(soundPlayed)$('soundEnable').style.display='none';
+});
 
 function loadUser(){
 const u=tg?.initDataUnsafe?.user;
+
 if(u){
 const name=((u.first_name||'')+' '+(u.last_name||'')).trim()||u.username||'User';
+
 $('userName').textContent=name+(u.username?' @'+u.username:'');
 $('userId').textContent='ID: '+u.id;
 $('avatar').textContent=(u.first_name||'U').charAt(0).toUpperCase();
+
 if(u.photo_url){
 const img=document.createElement('img');
-img.src=u.photo_url;img.alt='Avatar';img.onerror=()=>img.remove();
+img.src=u.photo_url;
+img.alt='Avatar';
+img.onerror=()=>img.remove();
 $('avatar').replaceChildren(img);
 }
 }else{
@@ -151,116 +241,195 @@ $('userId').textContent='ID: '+URL_USER_ID;
 $('avatar').textContent=(URL_USERNAME||'U').charAt(0).toUpperCase();
 }
 }
+
 loadUser();
 
-function wait(ms){return new Promise(r=>setTimeout(r,ms));}
-function progress(n){$('scanBar').style.width=n+'%';}
-function check(n,state,right){$('check'+n).className='check '+state;$('check'+n+'Right').textContent=right;}
-function badge(type,label){$('badge').className='verified-badge '+type;$('badgeText').textContent=label;}
+function wait(ms){
+return new Promise(resolve=>setTimeout(resolve,ms));
+}
 
-function sound(){
-try{
-const AC=window.AudioContext||window.webkitAudioContext;
-if(!AC)return;
-audioContext=audioContext||new AC();
-if(audioContext.state==='suspended')audioContext.resume();
-const o=audioContext.createOscillator(),g=audioContext.createGain();
-o.type='sine';o.frequency.setValueAtTime(660,audioContext.currentTime);
-o.frequency.setValueAtTime(880,audioContext.currentTime+.13);
-g.gain.setValueAtTime(.001,audioContext.currentTime);
-g.gain.exponentialRampToValueAtTime(.12,audioContext.currentTime+.03);
-g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.4);
-o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+.42);
-}catch(e){}
+function progress(n){
+$('scanBar').style.width=n+'%';
+}
+
+function check(n,state,right){
+$('check'+n).className='check '+state;
+$('check'+n+'Right').textContent=right;
+}
+
+function badge(type,label){
+$('badge').className='verified-badge '+type;
+$('badgeText').textContent=label;
 }
 
 function closeApp(){
-if(tg){try{tg.close();return;}catch(e){}}
+if(tg){
+try{tg.close();return;}catch(e){}
+}
 }
 
 function showResult(data){
 if(completed)return;
 completed=true;
+
 $('scanPanel').classList.add('hidden');
 $('resultPanel').classList.remove('hidden');
 
 const status=String(data.status||'').toLowerCase();
-const same=data.same_device===true||String(data.same_device).toLowerCase()==='true';
+const sameValue=data.same_device;
+const same=
+sameValue===true||
+String(sameValue).toLowerCase()==='true'||
+String(data.type||'').toLowerCase()==='same_device_allowed'||
+status==='same_device';
+
 const success=['success','pass'].includes(status);
-const info=status==='info';
+const info=status==='info'||status==='already';
+
 let type,title,icon,message,checks;
 
 if(same){
-type='already';title='Already Verified';icon='🛡️';
+type='already';
+title='Same Device Detected';
+icon='🛡️';
 message=data.message||'Same device detected. You are still allowed to continue.';
 checks=['SAME DEVICE DETECTED','ACCESS ALLOWED'];
+
 }else if(info){
-type='already';title='Already Verified';icon='✓';
-message=data.message||'Your device is already verified.';
-checks=['DEVICE ALREADY VERIFIED'];
+type='already';
+title='Already Verified';
+icon='✓';
+message=data.message||'This Telegram account is already verified.';
+checks=['ACCOUNT ALREADY VERIFIED'];
+
 }else if(success){
-type='success';title='Verified Successfully';icon='✓';
+type='success';
+title='Verified Successfully';
+icon='✓';
 message=data.message||'Your device is secure and verified.';
 checks=['DEVICE INTEGRITY','NETWORK SECURITY','SESSION VALIDATION'];
+
 }else{
-type='failed';title=data.title||'Verification Failed';icon='⚠️';
+type='failed';
+title=data.title||'Verification Failed';
+icon='⚠️';
 message=data.message||'Your device could not be verified.';
 checks=['VERIFICATION FAILED'];
 }
 
 $('resultIcon').className='check-circle '+type;
 $('resultIcon').textContent=icon;
+
 $('resultTitle').className=type;
 $('resultTitle').textContent=title;
+
 $('resultSub').textContent=message;
-badge(type,type==='success'?'VERIFIED':type==='already'?'ALREADY':'FAILED');
-$('resultChecks').innerHTML=checks.map(x=>'<div class="check '+(type==='failed'?'fail':type)+'"><div class="check-left"><span class="dot"></span>'+x+'</div><span>'+(type==='failed'?'✕':'✓')+'</span></div>').join('');
+
+badge(
+type,
+type==='success'?'VERIFIED':
+type==='already'?(same?'SAME DEVICE':'ALREADY'):'FAILED'
+);
+
+$('resultChecks').innerHTML=checks.map(label=>{
+const state=type==='failed'?'fail':type;
+const mark=type==='failed'?'✕':'✓';
+
+return `
+<div class="check ${state}">
+<div class="check-left">
+<span class="dot"></span>${label}
+</div>
+<span>${mark}</span>
+</div>`;
+}).join('');
+
 $('continueBtn').className='continue '+type;
 $('continueBtn').textContent=type==='failed'?'Close':'Continue Securely';
 $('continueBtn').onclick=closeApp;
+
 if(type!=='failed'){
-try{navigator.vibrate?.([100,50,100]);}catch(e){}
-sound();
+try{
+navigator.vibrate?.([120,60,120,60,220]);
+}catch(e){}
+
+playSuccessSound();
 }
 }
 
 function showError(message){
-showResult({status:'error',title:'Verification Failed',message:message});
+showResult({
+status:'error',
+title:'Verification Failed',
+message:message
+});
 }
 
 async function sha256(value){
-if(!crypto?.subtle)throw new Error('Secure fingerprint API unavailable.');
-const buffer=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
-return Array.from(new Uint8Array(buffer)).map(x=>x.toString(16).padStart(2,'0')).join('');
+if(!crypto?.subtle){
+throw new Error('Secure fingerprint API unavailable.');
+}
+
+const buffer=await crypto.subtle.digest(
+'SHA-256',
+new TextEncoder().encode(value)
+);
+
+return Array.from(new Uint8Array(buffer))
+.map(x=>x.toString(16).padStart(2,'0'))
+.join('');
 }
 
 async function collectFingerprint(){
+
+/*
+Stable device signals.
+Avoid using Telegram account ID in the fingerprint:
+different accounts on one device must be comparable.
+*/
+
 const visitorId=await sha256([
-navigator.userAgent,screen.width+'x'+screen.height,
-navigator.language,Intl.DateTimeFormat().resolvedOptions().timeZone,
-navigator.hardwareConcurrency||0
+navigator.userAgent,
+screen.width+'x'+screen.height,
+navigator.language,
+Intl.DateTimeFormat().resolvedOptions().timeZone,
+navigator.hardwareConcurrency||0,
+navigator.deviceMemory||0
 ].join('|'));
 
 const canvas=document.createElement('canvas');
-canvas.width=220;canvas.height=45;
+canvas.width=220;
+canvas.height=45;
+
 const ctx=canvas.getContext('2d');
-if(!ctx)throw new Error('Canvas fingerprint unavailable.');
-ctx.font='14px Arial';ctx.fillStyle='#8b5cf6';
+
+if(!ctx){
+throw new Error('Canvas fingerprint unavailable.');
+}
+
+ctx.font='14px Arial';
+ctx.fillStyle='#8b5cf6';
 ctx.fillText('device-verification-fingerprint',2,25);
+
 const canvasHash=await sha256(canvas.toDataURL());
 
 let webglHash='no-webgl';
+
 try{
 const c=document.createElement('canvas');
 const gl=c.getContext('webgl');
+
 if(gl){
 const dbg=gl.getExtension('WEBGL_debug_renderer_info');
-const renderer=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'unknown';
+const renderer=dbg?
+gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):
+'unknown';
+
 webglHash=await sha256(renderer);
 }
 }catch(e){}
 
-return {
+return{
 botId:BOT_ID,
 userId:URL_USER_ID,
 bot_hash:HASH,
@@ -277,35 +446,49 @@ username:tg?.initDataUnsafe?.user?.username||URL_USERNAME
 }
 
 async function run(){
+
 if(!HASH||!URL_USER_ID||!BOT_ID){
 showError('Verification link is incomplete. Please reopen the verification button from the bot.');
 return;
 }
+
 if(!tg||!tg.initData){
 showError('Please open this page using the official Telegram bot verification button.');
 return;
 }
+
 try{
+
 $('scanSub').textContent='Checking device integrity...';
 check(1,'running','...');
 progress(15);
+
 const fp=await collectFingerprint();
-check(1,'done','✓');progress(35);
+
+check(1,'done','✓');
+progress(35);
 
 if(completed)return;
+
 $('scanSub').textContent='Checking network security...';
 check(2,'running','...');
+
 await wait(450);
-check(2,'done','✓');progress(60);
+
+check(2,'done','✓');
+progress(60);
 
 if(completed)return;
+
 $('scanSub').textContent='Validating Telegram session...';
 check(3,'running','...');
 progress(75);
 
 const controller=new AbortController();
 const timeout=setTimeout(()=>controller.abort(),25000);
+
 let response,raw,data;
+
 try{
 response=await fetch(API_URL,{
 method:'POST',
@@ -313,29 +496,42 @@ headers:{'Content-Type':'application/json'},
 body:JSON.stringify(fp),
 signal:controller.signal
 });
-raw=await response.text();
-}finally{clearTimeout(timeout);}
 
-try{data=JSON.parse(raw);}catch(e){
+raw=await response.text();
+
+}finally{
+clearTimeout(timeout);
+}
+
+try{
+data=JSON.parse(raw);
+}catch(e){
 throw new Error('Server returned invalid response. HTTP '+response.status);
 }
 
-if(!response.ok && !data.status){
+if(!response.ok&&!data.status){
 throw new Error('Server HTTP '+response.status);
 }
-if(data.status==='success'||data.status==='info'){
-check(3,'done','✓');progress(100);
+
+check(3,'done','✓');
+progress(100);
+
 await wait(300);
+
 showResult(data);
-}else{
-showResult(data);
-}
+
 }catch(e){
-showError(e.name==='AbortError'?'Server request timed out. Please try again.':(e.message||'Unable to connect to verification server.'));
+
+showError(
+e.name==='AbortError'?
+'Server request timed out. Please try again.':
+(e.message||'Unable to connect to verification server.')
+);
 }
 }
 
 run();
+
 })();
 </script>
 </body>
