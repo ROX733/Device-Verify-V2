@@ -1,3 +1,4 @@
+
 <?php
 error_reporting(0);
 ini_set('display_errors', '0');
@@ -25,7 +26,7 @@ function respond($data, $code = 200) {
 }
 
 if (!in_array($_SERVER['REQUEST_METHOD'], ['GET', 'POST'], true)) {
-    respond(['ok'=>false, 'msg'=>'GET or POST required'], 405);
+    respond(['ok' => false, 'msg' => 'GET or POST required'], 405);
 }
 
 /* --------------------------------
@@ -72,7 +73,7 @@ if (
     !@mkdir($dataDir, 0750, true) &&
     !is_dir($dataDir)
 ) {
-    respond(['ok'=>false, 'msg'=>'Cannot create data directory']);
+    respond(['ok' => false, 'msg' => 'Cannot create data directory'], 500);
 }
 
 $botsFile = $dataDir . '/bots.json';
@@ -82,26 +83,29 @@ $botsFile = $dataDir . '/bots.json';
 -------------------------------- */
 
 if (!preg_match('/^[a-zA-Z0-9]{20,100}$/', $botHash)) {
-    respond(['ok'=>false, 'msg'=>'Invalid or missing botHash']);
+    respond(['ok' => false, 'msg' => 'Invalid or missing botHash'], 400);
 }
 
 if ($userId === '' || !ctype_digit($userId)) {
-    respond(['ok'=>false, 'msg'=>'Invalid Telegram user ID']);
+    respond(['ok' => false, 'msg' => 'Invalid Telegram user ID'], 400);
 }
 
 if (!preg_match('/^[0-9]{6,15}:[A-Za-z0-9_-]{20,}$/', $botToken)) {
     respond([
-        'ok'=>false,
-        'msg'=>'Bot token format is invalid. Check Bot.info().token.'
-    ]);
+        'ok' => false,
+        'msg' => 'Bot token format is invalid. Check Bot.info().token.'
+    ], 400);
 }
+
+$webhookParts = parse_url($webhookUrl);
 
 if (
     !filter_var($webhookUrl, FILTER_VALIDATE_URL) ||
-    strtolower((string)parse_url($webhookUrl, PHP_URL_SCHEME)) !== 'https' ||
-    empty(parse_url($webhookUrl, PHP_URL_HOST))
+    !$webhookParts ||
+    strtolower($webhookParts['scheme'] ?? '') !== 'https' ||
+    empty($webhookParts['host'])
 ) {
-    respond(['ok'=>false, 'msg'=>'Invalid HTTPS webhook URL']);
+    respond(['ok' => false, 'msg' => 'Invalid HTTPS webhook URL'], 400);
 }
 
 /* --------------------------------
@@ -112,8 +116,8 @@ function telegramGetMe($token) {
 
     if (!function_exists('curl_init')) {
         return [
-            'ok'=>false,
-            'error'=>'PHP cURL extension is not enabled'
+            'ok' => false,
+            'error' => 'PHP cURL extension is not enabled'
         ];
     }
 
@@ -122,13 +126,13 @@ function telegramGetMe($token) {
     $ch = curl_init($url);
 
     curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER=>true,
-        CURLOPT_CONNECTTIMEOUT=>10,
-        CURLOPT_TIMEOUT=>20,
-        CURLOPT_SSL_VERIFYPEER=>true,
-        CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_FOLLOWLOCATION=>false,
-        CURLOPT_USERAGENT=>'DeviceVerification/3.0'
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_USERAGENT => 'DeviceVerification/4.0'
     ]);
 
     $body = curl_exec($ch);
@@ -139,8 +143,8 @@ function telegramGetMe($token) {
 
     if ($body === false) {
         return [
-            'ok'=>false,
-            'error'=>'Telegram connection failed: ' . $curlError
+            'ok' => false,
+            'error' => 'Telegram connection failed: ' . $curlError
         ];
     }
 
@@ -148,15 +152,15 @@ function telegramGetMe($token) {
 
     if (!is_array($data)) {
         return [
-            'ok'=>false,
-            'error'=>'Telegram returned invalid JSON. HTTP ' . $httpCode
+            'ok' => false,
+            'error' => 'Telegram returned invalid JSON. HTTP ' . $httpCode
         ];
     }
 
     if ($httpCode !== 200 || empty($data['ok'])) {
         return [
-            'ok'=>false,
-            'error'=>'Telegram API HTTP ' . $httpCode . ': ' .
+            'ok' => false,
+            'error' => 'Telegram API HTTP ' . $httpCode . ': ' .
                 ($data['description'] ?? 'Unknown error')
         ];
     }
@@ -174,15 +178,16 @@ if (empty($telegram['ok'])) {
     );
 
     respond([
-        'ok'=>false,
-        'msg'=>'Telegram bot token verification failed',
-        'details'=>$telegram['error'] ?? 'Unknown Telegram error'
-    ]);
+        'ok' => false,
+        'msg' => 'Telegram bot token verification failed',
+        'details' => $telegram['error'] ?? 'Unknown Telegram error'
+    ], 403);
 }
 
 $telegramBot = $telegram['result'] ?? [];
 
 $actualBotId = (string)($telegramBot['id'] ?? '');
+
 $actualUsername = ltrim(
     (string)($telegramBot['username'] ?? ''),
     '@'
@@ -190,9 +195,9 @@ $actualUsername = ltrim(
 
 if ($actualBotId === '' || $actualUsername === '') {
     respond([
-        'ok'=>false,
-        'msg'=>'Telegram did not return valid bot details'
-    ]);
+        'ok' => false,
+        'msg' => 'Telegram did not return valid bot details'
+    ], 502);
 }
 
 if (
@@ -200,10 +205,10 @@ if (
     strtolower(ltrim($botUsername, '@')) !== strtolower($actualUsername)
 ) {
     respond([
-        'ok'=>false,
-        'msg'=>'Bot username does not match supplied token',
-        'actual_bot'=>'@' . $actualUsername
-    ]);
+        'ok' => false,
+        'msg' => 'Bot username does not match supplied token',
+        'actual_bot' => '@' . $actualUsername
+    ], 403);
 }
 
 /* --------------------------------
@@ -213,12 +218,12 @@ if (
 $fp = @fopen($botsFile, 'c+');
 
 if (!$fp) {
-    respond(['ok'=>false, 'msg'=>'Cannot open bots database']);
+    respond(['ok' => false, 'msg' => 'Cannot open bots database'], 500);
 }
 
 if (!flock($fp, LOCK_EX)) {
     fclose($fp);
-    respond(['ok'=>false, 'msg'=>'Cannot lock bots database']);
+    respond(['ok' => false, 'msg' => 'Cannot lock bots database'], 503);
 }
 
 rewind($fp);
@@ -235,19 +240,26 @@ if ($content === false || trim($content) === '') {
         fclose($fp);
 
         respond([
-            'ok'=>false,
-            'msg'=>'bots.json contains invalid JSON'
-        ]);
+            'ok' => false,
+            'msg' => 'bots.json contains invalid JSON'
+        ], 500);
     }
 }
 
 /* --------------------------------
-   FIND BOT GLOBALLY
-   One Telegram bot = one record
+   MULTI-USER REGISTRATION
+
+   Same bot + different users:
+   Separate registration records.
+
+   Same bot + same user:
+   Update existing registration.
+
+   Do not reject another Telegram user
+   just because the bot already exists.
 -------------------------------- */
 
-$foundIndex = -1;
-$duplicateIndexes = [];
+$matchingIndexes = [];
 
 foreach ($bots as $index => $bot) {
 
@@ -256,49 +268,40 @@ foreach ($bots as $index => $bot) {
     }
 
     if (
-        (string)($bot['telegram_bot_id'] ?? '') !== $actualBotId
+        (string)($bot['telegram_bot_id'] ?? '') === $actualBotId &&
+        (string)($bot['telegram_user_id'] ?? '') === $userId
     ) {
-        continue;
-    }
-
-    $existingOwner = (string)($bot['telegram_user_id'] ?? '');
-
-    /*
-     * Do not allow another Telegram account
-     * to take over an already registered bot.
-     */
-
-    if ($existingOwner !== $userId) {
-
-        flock($fp, LOCK_UN);
-        fclose($fp);
-
-        respond([
-            'ok'=>false,
-            'msg'=>'This bot is already registered with another owner.',
-            'bot'=>'@' . $actualUsername,
-            'bot_id'=>$actualBotId
-        ], 403);
-    }
-
-    if ($foundIndex === -1) {
-        $foundIndex = $index;
-    } else {
-        $duplicateIndexes[] = $index;
+        $matchingIndexes[] = $index;
     }
 }
 
 /* --------------------------------
-   REMOVE OLD DUPLICATES
+   REMOVE DUPLICATES FOR THIS USER
 -------------------------------- */
 
-if (!empty($duplicateIndexes)) {
+$foundIndex = -1;
 
-    foreach ($duplicateIndexes as $index) {
-        unset($bots[$index]);
+if (!empty($matchingIndexes)) {
+
+    $keepIndex = array_shift($matchingIndexes);
+
+    foreach ($matchingIndexes as $duplicateIndex) {
+        unset($bots[$duplicateIndex]);
     }
 
     $bots = array_values($bots);
+
+    foreach ($bots as $index => $bot) {
+
+        if (
+            is_array($bot) &&
+            (string)($bot['telegram_bot_id'] ?? '') === $actualBotId &&
+            (string)($bot['telegram_user_id'] ?? '') === $userId
+        ) {
+            $foundIndex = $index;
+            break;
+        }
+    }
 }
 
 /* --------------------------------
@@ -308,28 +311,6 @@ if (!empty($duplicateIndexes)) {
 $now = date('Y-m-d H:i:s');
 
 try {
-
-    if ($foundIndex >= 0) {
-
-        /*
-         * Find retained record again after
-         * removing duplicate indexes.
-         */
-
-        $foundIndex = -1;
-
-        foreach ($bots as $index => $bot) {
-
-            if (
-                is_array($bot) &&
-                (string)($bot['telegram_bot_id'] ?? '') === $actualBotId &&
-                (string)($bot['telegram_user_id'] ?? '') === $userId
-            ) {
-                $foundIndex = $index;
-                break;
-            }
-        }
-    }
 
     if ($foundIndex >= 0) {
 
@@ -343,18 +324,18 @@ try {
         $bots[$foundIndex] = array_merge(
             $bots[$foundIndex],
             [
-                'id'=>$registrationId,
-                'random_id'=>$registrationId,
-                'bot_hash'=>$botHash,
-                'bot_username'=>'@' . $actualUsername,
-                'bot_username_clean'=>$actualUsername,
-                'bot_token'=>$botToken,
-                'webhook_url'=>$webhookUrl,
-                'telegram_bot_id'=>$actualBotId,
-                'telegram_user_id'=>$userId,
-                'status'=>'active',
-                'created_at'=>$createdAt,
-                'last_activity'=>$now
+                'id' => $registrationId,
+                'random_id' => $registrationId,
+                'bot_hash' => $botHash,
+                'bot_username' => '@' . $actualUsername,
+                'bot_username_clean' => $actualUsername,
+                'bot_token' => $botToken,
+                'webhook_url' => $webhookUrl,
+                'telegram_bot_id' => $actualBotId,
+                'telegram_user_id' => $userId,
+                'status' => 'active',
+                'created_at' => $createdAt,
+                'last_activity' => $now
             ]
         );
 
@@ -365,18 +346,18 @@ try {
         $registrationId = bin2hex(random_bytes(8));
 
         $bots[] = [
-            'id'=>$registrationId,
-            'random_id'=>$registrationId,
-            'bot_hash'=>$botHash,
-            'bot_username'=>'@' . $actualUsername,
-            'bot_username_clean'=>$actualUsername,
-            'bot_token'=>$botToken,
-            'webhook_url'=>$webhookUrl,
-            'telegram_bot_id'=>$actualBotId,
-            'telegram_user_id'=>$userId,
-            'status'=>'active',
-            'created_at'=>$now,
-            'last_activity'=>$now
+            'id' => $registrationId,
+            'random_id' => $registrationId,
+            'bot_hash' => $botHash,
+            'bot_username' => '@' . $actualUsername,
+            'bot_username_clean' => $actualUsername,
+            'bot_token' => $botToken,
+            'webhook_url' => $webhookUrl,
+            'telegram_bot_id' => $actualBotId,
+            'telegram_user_id' => $userId,
+            'status' => 'active',
+            'created_at' => $now,
+            'last_activity' => $now
         ];
 
         $action = 'created';
@@ -388,9 +369,9 @@ try {
     fclose($fp);
 
     respond([
-        'ok'=>false,
-        'msg'=>'Could not prepare registration record'
-    ]);
+        'ok' => false,
+        'msg' => 'Could not prepare registration record'
+    ], 500);
 }
 
 /* --------------------------------
@@ -410,9 +391,9 @@ if ($json === false) {
     fclose($fp);
 
     respond([
-        'ok'=>false,
-        'msg'=>'Could not encode bots database'
-    ]);
+        'ok' => false,
+        'msg' => 'Could not encode bots database'
+    ], 500);
 }
 
 rewind($fp);
@@ -423,9 +404,9 @@ if (!ftruncate($fp, 0)) {
     fclose($fp);
 
     respond([
-        'ok'=>false,
-        'msg'=>'Could not clear bots database'
-    ]);
+        'ok' => false,
+        'msg' => 'Could not clear bots database'
+    ], 500);
 }
 
 $written = fwrite($fp, $json);
@@ -437,9 +418,9 @@ fclose($fp);
 
 if ($written === false || $written !== strlen($json)) {
     respond([
-        'ok'=>false,
-        'msg'=>'Could not completely save bot registration'
-    ]);
+        'ok' => false,
+        'msg' => 'Could not completely save bot registration'
+    ], 500);
 }
 
 /* --------------------------------
@@ -447,12 +428,19 @@ if ($written === false || $written !== strlen($json)) {
 -------------------------------- */
 
 respond([
-    'ok'=>true,
-    'msg'=>'Bot registration saved successfully',
-    'action'=>$action,
-    'id'=>$registrationId,
-    'bot_id'=>$actualBotId,
-    'user_id'=>$userId,
-    'bot'=>'@' . $actualUsername,
-    'total_unique_bots'=>count($bots)
+    'ok' => true,
+    'msg' => 'Bot user registration saved successfully',
+    'action' => $action,
+    'id' => $registrationId,
+    'bot_id' => $actualBotId,
+    'user_id' => $userId,
+    'bot' => '@' . $actualUsername,
+    'total_unique_bots' => count(array_unique(array_map(
+        function ($item) {
+            return is_array($item)
+                ? (string)($item['telegram_bot_id'] ?? '')
+                : '';
+        },
+        $bots
+    )))
 ]);
