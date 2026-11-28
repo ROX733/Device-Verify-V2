@@ -1,10 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
-import {adminAuthorized} from '../lib/admin-auth.mjs';
-const {publicKey,privateKey}=generateKeyPairSync('ed25519');
-const pub=publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('hex');
-const now=1700000000,botId='123456789';
-function input(uid,ts=now){const user=JSON.stringify({id:uid});const body=botId+':WebAppData\nauth_date='+ts+'\nuser='+user;return {botId,initData:new URLSearchParams({auth_date:String(ts),user,signature:sign(null,Buffer.from(body),privateKey).toString('base64url')}).toString()};}
-test('Telegram admin allowlist is enforced server-side',()=>{const env={DV_ADMIN_IDS:'42',DEVICE_VERIFY_BOT_ID:botId};assert.equal(adminAuthorized(input(42),env,now,pub),true);assert.equal(adminAuthorized(input(43),env,now,pub),false);assert.equal(adminAuthorized(input(42,now-301),env,now,pub),false);assert.equal(adminAuthorized({...input(42),botId:'987654321'},env,now,pub),false);assert.equal(adminAuthorized({},env,now,pub),false);});
-test('browser password disabled by default and requires strong configured value',()=>{assert.equal(adminAuthorized({password:'x'},{}),false);assert.equal(adminAuthorized({password:'x'},{DV_ADMIN_PASSWORD:'x'}),false);assert.equal(adminAuthorized({password:'a'.repeat(32)},{DV_ADMIN_PASSWORD:'a'.repeat(32)}),true);assert.equal(adminAuthorized({password:'b'.repeat(32)},{DV_ADMIN_PASSWORD:'a'.repeat(32)}),false);});
+import {passwordMatches,issueSession,validSession,cookieValue} from '../lib/admin-auth.mjs';
+const env={DV_ADMIN_PASSWORD:'a'.repeat(48)},now=1700000000;
+test('browser password requires configured strong value and rejects wrong password',()=>{assert.equal(passwordMatches('a'.repeat(48),env),true);assert.equal(passwordMatches('wrong',env),false);assert.equal(passwordMatches('a'.repeat(48),{}),false);assert.equal(passwordMatches('short',{DV_ADMIN_PASSWORD:'short'}),false);});
+test('admin sessions expire, reject tampering and revoke on password rotation',()=>{const token=issueSession(env,now);assert.equal(validSession(token,env,now),true);assert.equal(validSession(token,env,now+1800),false);assert.equal(validSession(token.slice(0,-1)+(token.endsWith('a')?'b':'a'),env,now),false);assert.equal(validSession(token,{DV_ADMIN_PASSWORD:'b'.repeat(48)},now),false);assert.equal(validSession('',env,now),false);assert.equal(cookieValue('__Host-dvadmin='+token),token);assert.equal(cookieValue('__Host-dvadmin=a; __Host-dvadmin=b'),'');});
