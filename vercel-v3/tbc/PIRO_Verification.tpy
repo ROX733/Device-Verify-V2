@@ -1,0 +1,20 @@
+# /PIRO_Verification — staged adapter. DV3_SECRET and DV3_URL in private .env
+if message.chat.type != "private":
+    raise ReturnCommand()
+if Bot.getData("BotMode") == "OFF":
+    bot.sendMessage("Bot is currently off.")
+    raise ReturnCommand()
+if User.getData("DeviceVerification") is True:
+    Bot.runCommand("/PIRO_MainMenu")
+    raise ReturnCommand()
+try:
+    nonce = str(libs.security.generate_key())
+    if len(nonce) != 44:
+        raise ValueError("Invalid challenge")
+    bot_id = str(Bot.info().token).split(":")[0]
+    User.saveData("dv3_pending", {"nonce": nonce, "expires": int(time.time()) + 300})
+    url = DV3_URL.rstrip("/") + "/#b=" + bot_id + "&u=" + str(u) + "&n=" + encodeURIComponent(nonce)
+    keyboard = InlineKeyboardMarkup([[InlineKeyboardButton(text="🔐 Verify session", web_app=url)]])
+    bot.sendMessage(chat_id=u, text="Open the secure verification page. Never share your Telegram password or OTP.", reply_markup=keyboard)
+except Exception:
+    bot.sendMessage("Verification unavailable. Contact support.")

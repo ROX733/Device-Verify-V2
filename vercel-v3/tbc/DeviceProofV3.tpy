@@ -1,0 +1,39 @@
+# /DeviceProofV3 — called by /start with an explicit dv_ payload
+if message.chat.type != "private" or Bot.getData("BotMode") == "OFF":
+    raise ReturnCommand()
+proof = str(options or params or "")
+if not proof.startswith("dv_"):
+    bot.sendMessage("Open verification from the bot.")
+    raise ReturnCommand()
+proof = proof[3:]
+pending = User.getData("dv3_pending")
+try:
+    if not pending or int(pending["expires"]) < int(time.time()) or len(proof) != 59:
+        raise ValueError("Invalid or expired proof")
+    if any(c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for c in proof):
+        raise ValueError("Invalid proof")
+    raw = base64.urlsafe_b64decode(proof + "=")
+    if len(raw) != 44:
+        raise ValueError("Invalid proof")
+    device = raw[:12].hex()
+    signature = raw[12:].hex()
+    bid = str(Bot.info().token).split(":")[0]
+    data = "dv3|" + bid + "|" + str(u) + "|" + pending["nonce"] + "|" + device
+    if not libs.security.hmac_verify(DV3_SECRET, data, signature):
+        raise ValueError("Invalid signature")
+except Exception:
+    bot.sendMessage("Verification rejected or expired. Reopen the verification button.")
+    raise ReturnCommand()
+# Consume before granting status. TBC storage lacks a demonstrated atomic compare-and-set.
+User.deleteData("dv3_pending")
+owner = Bot.getData("dv3_install_" + device)
+if owner and str(owner) != str(u):
+    Bot.saveData(str(u) + "sameDev", "yes")
+else:
+    Bot.saveData("dv3_install_" + device, str(u))
+    Bot.saveData(str(u) + "sameDev", "no")
+User.saveData("DeviceVerification", True)
+User.saveData("DeviceHash", device)
+User.saveData("verify", "ok")
+User.saveData("verifyYYY", "ok")
+bot.sendMessage("✅ Telegram session verified. Send /start to continue.")

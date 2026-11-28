@@ -1,0 +1,4 @@
+# Insert immediately after /start's private-chat check, before registration/referrals.
+if str(params or "").startswith("dv_"):
+    Bot.runCommand("/DeviceProofV3", options=str(params))
+    raise ReturnCommand()
