@@ -13,7 +13,7 @@ try:
         raise ValueError("Invalid challenge")
     bot_id = str(Bot.info().token).split(":")[0]
     User.saveData("dv3_pending", {"nonce": nonce, "expires": int(time.time()) + 300})
-    url = DV3_URL.rstrip("/") + "/#b=" + bot_id + "&u=" + str(u) + "&n=" + encodeURIComponent(nonce)
+    url = DV3_URL.rstrip("/") + "/?b=" + bot_id + "&u=" + str(u) + "&n=" + nonce.replace("=", "%3D")
     keyboard = InlineKeyboardMarkup([[InlineKeyboardButton(text="🔐 Verify session", web_app=url)]])
     bot.sendMessage(chat_id=u, text="Open the secure verification page. Never share your Telegram password or OTP.", reply_markup=keyboard)
 except Exception:

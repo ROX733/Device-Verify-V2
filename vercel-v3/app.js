@@ -1,9 +1,9 @@
 'use strict';
 const tg=window.Telegram?.WebApp;
 const statusEl=document.getElementById('status'), button=document.getElementById('verify'), back=document.getElementById('return');
-const p=new URLSearchParams(location.hash.slice(1));
+const p=new URLSearchParams(location.search);
 const botId=p.get('b')||'', userId=p.get('u')||'', nonce=p.get('n')||'';
-history.replaceState(null,'',location.pathname);
+history.replaceState(null,'',location.pathname+location.hash);
 tg?.ready();
 function installation() {
   let id=localStorage.getItem('wallet-dv3-install-'+botId);
