@@ -1,5 +1,5 @@
 import {passwordMatches,issueSession,validSession,cookieValue} from '../lib/admin-auth.mjs';
-import {auditPage} from '../lib/audit.mjs';
+import {auditPage,manage} from '../lib/audit.mjs';
 const cookie=(value,age)=>'__Host-dvadmin='+value+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
@@ -17,7 +17,12 @@ export default async function handler(req,res){
   return res.status(200).json({ok:true});
  }
  if(input.action==='logout'){res.setHeader('Set-Cookie',cookie('',0));return res.status(200).json({ok:true});}
- if(input.action!=='list'||!validSession(cookieValue(req.headers.cookie)))return res.status(403).json({ok:false,error:'Administrator login required.'});
+ if(!validSession(cookieValue(req.headers.cookie)))return res.status(403).json({ok:false,error:'Administrator login required.'});
+ if(['clear_users','clear_bots','delete_bot'].includes(input.action)){
+  if(input.confirm!==input.action)return res.status(400).json({ok:false});
+  try{return res.status(200).json({ok:true,...await manage(input.action,String(input.botId||''))});}catch{return res.status(503).json({ok:false,error:'Storage operation failed.'});}
+ }
+ if(input.action!=='list')return res.status(400).json({ok:false});
  if(input.cursor!=null&&(typeof input.cursor!=='string'||input.cursor.length>2048))return res.status(400).json({ok:false});
  try{return res.status(200).json({ok:true,...await auditPage(input.cursor)});}catch{console.error('Audit read unavailable');return res.status(503).json({ok:false,error:'Audit storage temporarily unavailable.'});}
 }

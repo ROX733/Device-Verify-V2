@@ -35,8 +35,8 @@ $('agree').addEventListener('click',async()=>{
  if(!/^[1-9][0-9]{0,15}$/.test(BOT_ID)||!/^[1-9][0-9]{0,15}$/.test(USER_ID)||!/^[A-Za-z0-9_-]{43}=$/.test(NONCE))throw Error('Invalid challenge. Reopen the bot verification button.');
  check(2,'done','✓');progress(60);check(3,'running','…');$('scanSub').textContent='Validating signed Telegram session…';
  const response=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({botId:BOT_ID,userId:USER_ID,nonce:NONCE,installId,initData:tg.initData}),cache:'no-store',signal:AbortSignal.timeout(15000)});
- const data=await response.json();if(!response.ok||!data.ok||!/^[-_A-Za-z0-9]{59}$/.test(data.proof))throw Error(data.error||'Verification unavailable.');
- link='https://t.me/WalletCopyBot_Bot?start=dv_'+data.proof;check(3,'done','✓');progress(100);
- result(true,'Telegram session signature validated. Return to the bot to complete verification.');
+ const data=await response.json();if(!response.ok||!data.ok||!/^[-_A-Za-z0-9]{32}$/.test(data.proof))throw Error(data.error||'Verification unavailable.');
+ link='https://t.me/WalletCopyBot_Bot?start=dv4_'+data.proof;check(3,'done','✓');progress(100);
+ result(true,(data.same_device?'Same browser installation signal detected. Referral eligibility may differ. ':'')+'Telegram session validated. Return to the bot to complete verification.');
  }catch(e){result(false,e.message||'Please reopen the verification link.');}
 });

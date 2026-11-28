@@ -1,39 +1,33 @@
-# /DeviceProofV3 — called by /start with an explicit dv_ payload
 if message.chat.type != "private" or Bot.getData("BotMode") == "OFF":
     raise ReturnCommand()
 proof = str(options or params or "")
-if not proof.startswith("dv_"):
+if not proof.startswith("dv4_"):
     bot.sendMessage("Open verification from the bot.")
     raise ReturnCommand()
-proof = proof[3:]
-pending = User.getData("dv3_pending")
+rid = proof[4:]
 try:
-    if not pending or int(pending["expires"]) < int(time.time()) or len(proof) != 59:
-        raise ValueError("Invalid or expired proof")
-    if any(c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for c in proof):
-        raise ValueError("Invalid proof")
-    raw = base64.urlsafe_b64decode(proof + "=")
-    if len(raw) != 44:
-        raise ValueError("Invalid proof")
-    device = raw[:12].hex()
-    signature = raw[12:].hex()
-    bid = str(Bot.info().token).split(":")[0]
-    data = "dv3|" + bid + "|" + str(u) + "|" + pending["nonce"] + "|" + device
-    if not libs.security.hmac_verify(DV3_SECRET, data, signature):
+    if len(rid) != 32 or any(c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for c in rid):
+        raise ValueError("Invalid receipt")
+    pending = User.getData("dv4_pending")
+    if not pending or int(pending["expires"]) < int(time.time()):
+        raise ValueError("Expired challenge")
+    response = HTTP.post("https://wallet-device-verify-v3.vercel.app/api/receipt", json={"id": rid})
+    body = response.json()
+    r = body["receipt"]
+    if r["id"] != rid or r["nonce"] != pending["nonce"] or str(r["botId"]) != str(pending["bot"]) or str(r["userId"]) != str(u):
+        raise ValueError("Wrong binding")
+    if int(r["expires"]) <= int(time.time()) or len(r["device"]) != 24:
+        raise ValueError("Expired receipt")
+    data = "dv4|" + str(r["botId"]) + "|" + str(u) + "|" + r["nonce"] + "|" + r["device"] + "|" + ("1" if r["same"] is True else "0") + "|" + str(r["expires"]) + "|" + rid
+    if not libs.security.ed25519_verify("cf2e56f3ef10e5881dc58f680fb9e0cc45bc2fa07f20c3f3f72d5d7c31ee0717", r["signature"], data):
         raise ValueError("Invalid signature")
 except Exception:
     bot.sendMessage("Verification rejected or expired. Reopen the verification button.")
     raise ReturnCommand()
-# Consume before granting status. TBC storage lacks a demonstrated atomic compare-and-set.
-User.deleteData("dv3_pending")
-owner = Bot.getData("dv3_install_" + device)
-if owner and str(owner) != str(u):
-    Bot.saveData(str(u) + "sameDev", "yes")
-else:
-    Bot.saveData("dv3_install_" + device, str(u))
-    Bot.saveData(str(u) + "sameDev", "no")
+User.deleteData("dv4_pending")
+Bot.saveData(str(u) + "sameDev", "yes" if r["same"] is True else "no")
 User.saveData("DeviceVerification", True)
-User.saveData("DeviceHash", device)
+User.saveData("DeviceHash", r["device"])
 User.saveData("verify", "ok")
 User.saveData("verifyYYY", "ok")
-bot.sendMessage("✅ Telegram session verified. Send /start to continue.")
+bot.sendMessage("✅ Verification complete. Send /start to continue.")
