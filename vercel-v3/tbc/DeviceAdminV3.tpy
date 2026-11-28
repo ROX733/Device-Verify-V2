@@ -1,0 +1,12 @@
+# Admin-only Mini App launcher
+if message.chat.type != "private":
+    raise ReturnCommand()
+admins = Bot.getData("AllBotAdminss") or []
+if not isinstance(admins, list):
+    admins = [admins]
+if str(u) not in [str(x) for x in admins]:
+    bot.sendMessage("Access denied.")
+    raise ReturnCommand()
+bid = str(bot.getMe().id)
+url = "https://wallet-device-verify-v3.vercel.app/admin?b=" + bid
+bot.sendMessage(chat_id=u, text="Device Verification V3 Admin Panel", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(text="Open Admin Panel", web_app=url)]]))
