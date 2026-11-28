@@ -1,0 +1,2 @@
+# Original Device-Verify-V2 interface migration
+Original index.html layout and CSS, and original PHP admin dashboard styles, adapted from main. Browser login and private Vercel receipt storage retained. The original PHP registration, fingerprint matching, VPN and unofficial-client checks, persistent JSON data, destructive management and TBC cutover are not yet ported. No historical data is copied. The dashboard labels unavailable fields and disables destructive actions. The receipt-based backend is not equivalent to the original PHP engine.
