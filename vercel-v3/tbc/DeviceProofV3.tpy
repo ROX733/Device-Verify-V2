@@ -1,0 +1,33 @@
+if message.chat.type != "private" or Bot.getData("BotMode") == "OFF":
+    raise ReturnCommand()
+proof = str(options or params or "")
+if not proof.startswith("dv4_"):
+    bot.sendMessage("Open verification from the bot.")
+    raise ReturnCommand()
+rid = proof[4:]
+try:
+    if len(rid) != 32 or any(c not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for c in rid):
+        raise ValueError("Invalid receipt")
+    pending = User.getData("dv4_pending")
+    if not pending or int(pending["expires"]) < int(time.time()):
+        raise ValueError("Expired challenge")
+    response = HTTP.post("https://wallet-device-verify-v3.vercel.app/api/receipt", json={"id": rid})
+    body = response.json()
+    r = body["receipt"]
+    if r["id"] != rid or r["nonce"] != pending["nonce"] or str(r["botId"]) != str(pending["bot"]) or str(r["userId"]) != str(u):
+        raise ValueError("Wrong binding")
+    if int(r["expires"]) <= int(time.time()) or len(r["device"]) != 24:
+        raise ValueError("Expired receipt")
+    data = "dv4|" + str(r["botId"]) + "|" + str(u) + "|" + r["nonce"] + "|" + r["device"] + "|" + ("1" if r["same"] is True else "0") + "|" + str(r["expires"]) + "|" + rid
+    if not libs.security.ed25519_verify("cf2e56f3ef10e5881dc58f680fb9e0cc45bc2fa07f20c3f3f72d5d7c31ee0717", r["signature"], data):
+        raise ValueError("Invalid signature")
+except Exception:
+    bot.sendMessage("Verification rejected or expired. Reopen the verification button.")
+    raise ReturnCommand()
+User.deleteData("dv4_pending")
+Bot.saveData(str(u) + "sameDev", "yes" if r["same"] is True else "no")
+User.saveData("DeviceVerification", True)
+User.saveData("DeviceHash", r["device"])
+User.saveData("verify", "ok")
+User.saveData("verifyYYY", "ok")
+bot.sendMessage("✅ Verification complete. Send /start to continue.")

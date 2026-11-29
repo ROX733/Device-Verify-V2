@@ -1,0 +1,15 @@
+if message.chat.type != "private" or Bot.getData("BotMode") == "OFF":
+    raise ReturnCommand()
+if User.getData("DeviceVerification") is True:
+    Bot.runCommand("/PIRO_MainMenu")
+    raise ReturnCommand()
+try:
+    nonce = str(libs.security.generate_key())
+    if len(nonce) != 44:
+        raise ValueError("Challenge unavailable")
+    bid = str(bot.getMe().id)
+    User.saveData("dv4_pending", {"nonce": nonce, "bot": bid, "expires": int(time.time()) + 300})
+    url = "https://wallet-device-verify-v3.vercel.app/?b=" + bid + "&u=" + str(u) + "&n=" + nonce.replace("=", "%3D")
+    bot.sendMessage(chat_id=u, text="🔐 Secure device verification. Open the button below.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(text="Verify Device", web_app=url)]]))
+except Exception:
+    bot.sendMessage("Verification unavailable. Please contact support.")

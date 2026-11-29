@@ -1,0 +1,3 @@
+if str(params or "").startswith("dv4_"):
+    Bot.runCommand("/DeviceProofV3", options=str(params))
+    raise ReturnCommand()

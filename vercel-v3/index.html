@@ -1,0 +1,63 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, ">
+<title>Device Verification</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+
+<link rel="stylesheet" href="/original-verification.css">
+</head>
+
+<body>
+<div class="app">
+<div class="bubbles">
+<div class="bubble b1"></div><div class="bubble b2"></div>
+<div class="bubble b3"></div><div class="bubble b4"></div><div class="bubble b5"></div>
+</div>
+
+<div class="content">
+<div class="user-card">
+<div class="user-left">
+<div class="user-avatar" id="avatar">U</div>
+<div class="user-meta">
+<div class="name" id="userName">Loading...</div>
+<div class="id" id="userId">ID: ...</div>
+</div>
+</div>
+<div class="verified-badge pending" id="badge">
+<span class="dot"></span><span id="badgeText">PENDING</span>
+</div>
+</div>
+
+<div class="main-card" id="scanPanel">
+<div class="check-circle scanning" id="scanIcon">🛡️</div>
+<h1 class="scanning" id="scanTitle">Securing Your Session</h1>
+<div class="sub" id="scanSub">Confirm your Telegram session to continue.</div>
+<div class="purple-bar"><div class="purple-fill" id="scanBar"></div></div>
+<div class="checks">
+<div class="check wait" id="check1"><div class="check-left"><span class="dot"></span>INSTALLATION SIGNAL</div><span id="check1Right">⋯</span></div>
+<div class="check wait" id="check2"><div class="check-left"><span class="dot"></span>CHALLENGE CHECK</div><span id="check2Right">⋯</span></div>
+<div class="check wait" id="check3"><div class="check-left"><span class="dot"></span>SESSION VALIDATION</div><span id="check3Right">⋯</span></div>
+</div>
+<p class="sub">A random browser installation ID is used as a repeat-registration signal. It is not a hardware fingerprint. Your signed session receipt and account ID are recorded for administrators.</p><button class="continue success" id="agree">Agree &amp; verify</button>
+</div>
+
+<div class="main-card hidden" id="resultPanel">
+<div class="check-circle success" id="resultIcon">✓</div>
+<h1 class="success" id="resultTitle">Session Validated</h1>
+<div class="sub" id="resultSub">Return to Telegram to complete verification.</div>
+<div class="purple-bar"><div class="purple-fill" id="resultBar"></div></div>
+<div class="checks" id="resultChecks"></div>
+<button class="continue success" id="continueBtn">Continue Securely</button>
+<button class="sound-enable" id="soundEnable">🔊 Enable verification sound</button>
+</div>
+</div>
+
+<div class="foot">© 2026 • Designed By ROX 🇮🇳</div>
+</div>
+
+<script src="/original-verification.js" defer></script>
+</body></html>

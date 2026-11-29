@@ -1,0 +1,70 @@
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--purple:#8b45f7;--green:#10d9a0;--red:#ff536c;--blue:#579aff}
+body{background:#080510;color:#eeeaff;font-family:Inter,sans-serif;min-height:100vh;min-height:100dvh}
+.app{position:relative;width:100%;max-width:480px;min-height:100vh;min-height:100dvh;margin:auto;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 45%,rgba(112,48,210,.16),transparent 55%),linear-gradient(180deg,#100824,#090512)}
+.bubbles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bubble{position:absolute;border-radius:50%;background:rgba(139,92,246,.12);animation:float 9s infinite ease-in-out}
+.b1{width:14px;height:14px;left:18%;top:13%}
+.b2{width:38px;height:38px;right:13%;top:29%;animation-delay:2s}
+.b3{width:24px;height:24px;left:9%;top:70%;animation-delay:4s}
+.b4{width:12px;height:12px;right:20%;top:82%;animation-delay:1s}
+.b5{width:30px;height:30px;left:45%;top:91%;animation-delay:3s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-25px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spinPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.content{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;padding:22px 0 10px}
+.user-card{margin:0 16px;min-height:104px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(120deg,rgba(30,18,57,.96),rgba(18,12,39,.96));border:1px solid rgba(151,91,255,.22);border-radius:25px;box-shadow:0 12px 35px #0003}
+.user-left{display:flex;align-items:center;gap:12px;min-width:0}
+.user-avatar{width:58px;height:58px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#963cff,#5e58ff);border:2px solid #8b5cf6;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;overflow:hidden;box-shadow:0 0 18px #8b5cf659}
+.user-avatar img{width:100%;height:100%;object-fit:cover}
+.user-meta{min-width:0}
+.name{font-weight:700;font-size:15px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.id{font-size:12px;color:#9992bb;margin-top:5px;font-family:monospace}
+.verified-badge{display:flex;align-items:center;gap:7px;padding:10px 13px;border-radius:30px;font-size:11px;font-weight:700;letter-spacing:1px;white-space:nowrap;flex-shrink:0}
+.pending{background:#ffb84d1a;border:1px solid #ffb84d4d;color:#ffbf5e}
+.verified{background:#10d9a01a;border:1px solid #10d9a059;color:var(--green)}
+.blocked{background:#ff536c1a;border:1px solid #ff536c59;color:var(--red)}
+.already{background:#579aff1a;border:1px solid #579aff59;color:var(--blue)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+.pending .dot{animation:pulse 1s infinite}
+.main-card{position:relative;margin:24px 16px 20px;padding:42px 22px 32px;text-align:center;border-radius:34px;border:1px solid #8b5cf64d;background:radial-gradient(circle at 50% 15%,#6f37d22b,transparent 45%),linear-gradient(145deg,#1f133ef7,#0f0a22fa);box-shadow:0 0 35px #6636d21a,inset 0 0 30px #8b5cf60a;overflow:hidden}
+.main-card>*{position:relative;z-index:1}
+.check-circle{width:118px;height:118px;margin:0 auto 30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px}
+.check-circle.scanning{color:#c5a3ff;background:radial-gradient(circle,#34205e,#17102e);border:2px solid #8750ee;box-shadow:0 0 0 12px #8b5cf617,0 0 35px #8b5cf659;animation:spinPulse 1.6s infinite}
+.check-circle.success{color:white;background:linear-gradient(145deg,#16e4ad,#05b88f);box-shadow:0 0 0 12px #10d9a01a,0 0 45px #10d9a059}
+.check-circle.failed{color:white;background:linear-gradient(145deg,#ff647d,#ed3155)}
+.check-circle.already{color:white;background:linear-gradient(145deg,#69aaff,#2869e9)}
+h1{font-family:'Space Grotesk',sans-serif;font-size:27px;margin-bottom:12px;line-height:1.25;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
+h1.success{color:var(--green)}
+h1.failed{color:var(--red)}
+h1.scanning{color:#eeeaff}
+h1.already{color:var(--blue)}
+.sub{font-size:14px;color:#9992bb;margin-bottom:25px;line-height:1.7;overflow-wrap:anywhere}
+.purple-bar{height:9px;background:#ffffff12;border-radius:999px;overflow:hidden;margin-bottom:28px}
+.purple-fill{height:100%;width:0;background:linear-gradient(90deg,#a13cff,#625bff);border-radius:999px;transition:width .65s;box-shadow:0 0 12px #8b5cf680}
+.checks{display:flex;flex-direction:column;gap:17px;margin-bottom:30px}
+.check{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.5px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
+.check-left{display:flex;align-items:center;gap:12px}
+.check-left .dot{width:9px;height:9px}
+.check.wait{color:#77718e}
+.check.wait .dot{background:#77718e}
+.check.running{color:#c09aff}
+.check.running .dot{background:#a76bff;animation:pulse .7s infinite}
+.check.done{color:var(--green)}
+.check.done .dot{background:var(--green)}
+.check.fail{color:var(--red)}
+.check.fail .dot{background:var(--red)}
+.check.already{color:var(--blue)}
+.check.already .dot{background:var(--blue)}
+.continue{width:100%;padding:19px 14px;border:0;border-radius:19px;font-weight:700;font-size:16px;cursor:pointer}
+.continue:active{transform:scale(.97)}
+.continue.success{background:linear-gradient(110deg,#973cff,#4c65ff);color:white}
+.continue.failed{background:linear-gradient(110deg,#ff7187,#ec3159);color:white}
+.continue.already{background:linear-gradient(110deg,#70aaff,#2869e9);color:white}
+.sound-enable{display:none;width:100%;margin-top:12px;padding:12px;border:1px solid #8b5cf655;border-radius:13px;background:#8b5cf61a;color:#c9b3ff;font-size:12px;font-weight:600}
+.foot{position:relative;z-index:2;padding:25px 15px 30px;text-align:center;font-size:12px;color:#8d83b2}
+.hidden{display:none!important}
+@media(max-width:360px){.main-card{padding:32px 17px 26px}.user-card{padding:13px}.user-avatar{width:48px;height:48px}.user-meta .name{max-width:120px}.verified-badge{padding:8px 9px;font-size:10px}h1{font-size:23px}}
+
+#resultBar{width:100%}
